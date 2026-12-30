@@ -1,0 +1,1467 @@
+
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>عالم Eng. Zoz</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet" />
+  <style>
+    /* Design Tokens & Theme Palettes */
+    :root {
+      --bg-base: #050509;
+      --accent-1: #00f0ff;
+      --accent-2: #a855f7;
+      --accent-3: #10b981;
+      --glass-bg: rgba(15, 20, 38, 0.72);
+      --glass-border: rgba(255, 255, 255, 0.12);
+    }
+    body[data-theme="emerald"] {
+      --accent-1: #10b981;
+      --accent-2: #06b6d4;
+      --accent-3: #84cc16;
+    }
+    body[data-theme="sunset"] {
+      --accent-1: #f97316;
+      --accent-2: #ef4444;
+      --accent-3: #facc15;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: 'Cairo', system-ui, sans-serif;
+      background:
+        radial-gradient(circle at 12% 8%, color-mix(in srgb, var(--accent-1) 16%, transparent), transparent 42%),
+        radial-gradient(circle at 88% 18%, color-mix(in srgb, var(--accent-2) 15%, transparent), transparent 45%),
+        var(--bg-base);
+      color: #f8fafc;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    .glass {
+      background: var(--glass-bg);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid var(--glass-border);
+      border-radius: 1.25rem;
+    }
+
+    .accent-text { color: var(--accent-1); }
+    .accent-btn {
+      background: linear-gradient(135deg, var(--accent-1), var(--accent-2));
+      color: #050509;
+      font-weight: 900;
+      box-shadow: 0 0 24px color-mix(in srgb, var(--accent-1) 28%, transparent);
+    }
+
+    .page-view { display: none; }
+    .page-view.active { display: block; animation: pageFade 0.22s ease; }
+    @keyframes pageFade {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Chess Board Styling */
+    .chess-board {
+      display: grid;
+      grid-template-columns: repeat(8, minmax(0, 1fr));
+      aspect-ratio: 1 / 1;
+      width: 100%;
+      max-width: 540px;
+      border-radius: 1rem;
+      overflow: hidden;
+      border: 2px solid color-mix(in srgb, var(--accent-1) 45%, transparent);
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55);
+      user-select: none;
+    }
+    .chess-sq {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: clamp(1.5rem, 4.6vw, 2.65rem);
+      cursor: pointer;
+      transition: background 0.14s ease, transform 0.12s ease;
+    }
+    .chess-sq.light { background: #1d253d; }
+    .chess-sq.dark { background: #0d1221; }
+    .chess-sq.last-move { box-shadow: inset 0 0 0 3px color-mix(in srgb, var(--accent-3) 75%, transparent); }
+    .chess-sq.selected {
+      background: color-mix(in srgb, var(--accent-1) 36%, #141c33);
+      box-shadow: inset 0 0 0 3px var(--accent-1);
+    }
+    .chess-sq.in-check {
+      background: rgba(239, 68, 68, 0.48) !important;
+      box-shadow: inset 0 0 0 3px #f87171;
+    }
+    .chess-sq.legal-dot::after {
+      content: '';
+      position: absolute;
+      width: 28%;
+      height: 28%;
+      border-radius: 9999px;
+      background: color-mix(in srgb, var(--accent-1) 85%, white);
+      pointer-events: none;
+    }
+    .chess-sq.legal-capture::after {
+      content: '';
+      position: absolute;
+      inset: 8%;
+      border-radius: 0.45rem;
+      border: 3px solid #fb7185;
+      pointer-events: none;
+    }
+    .piece-white {
+      color: #f8fafc;
+      text-shadow: 0 2px 10px rgba(0, 240, 255, 0.35), 0 1px 2px #000;
+    }
+    .piece-black {
+      color: #c084fc;
+      text-shadow: 0 2px 10px rgba(168, 85, 247, 0.35), 0 1px 2px #000;
+    }
+
+    #spark-canvas {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 80;
+    }
+  </style>
+</head>
+<body data-theme="cyber">
+  <canvas id="spark-canvas"></canvas>
+
+  <!-- Desktop Top Bar -->
+  <header class="sticky top-0 z-40 border-b border-white/10 bg-[#050509]/85 backdrop-blur-xl">
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 py-3 flex items-center justify-between gap-2">
+      <button type="button" data-route="home" class="flex items-center gap-2.5 text-right cursor-pointer shrink-0">
+        <span class="w-10 h-10 rounded-xl accent-btn flex items-center justify-center text-base font-black">Z</span>
+        <div>
+          <div class="text-sm sm:text-base font-black text-white leading-tight">عالم Eng. Zoz</div>
+          <div class="text-[11px] text-gray-400">Eng.ZOZ • Multi-Page SPA</div>
+        </div>
+      </button>
+
+      <nav class="hidden lg:flex items-center gap-1 text-xs font-bold" aria-label="التنقل الرئيسي">
+        <button type="button" data-route="home" class="nav-btn px-3 py-1.5 rounded-xl cursor-pointer">الرئيسية</button>
+        <button type="button" data-route="about" class="nav-btn px-3 py-1.5 rounded-xl cursor-pointer">عني</button>
+        <button type="button" data-route="projects" class="nav-btn px-3 py-1.5 rounded-xl cursor-pointer">أعمالي</button>
+        <button type="button" data-route="gaming" class="nav-btn px-3 py-1.5 rounded-xl cursor-pointer">الجيمينج</button>
+        <button type="button" data-route="snippets" class="nav-btn px-3 py-1.5 rounded-xl cursor-pointer">الأكواد</button>
+        <button type="button" data-route="guestbook" class="nav-btn px-3 py-1.5 rounded-xl cursor-pointer">حائط الرسائل</button>
+        <button type="button" data-route="contact" class="nav-btn px-3 py-1.5 rounded-xl cursor-pointer">تواصل معايا</button>
+        <button type="button" data-route="profile" class="nav-btn px-3 py-1.5 rounded-xl cursor-pointer">ملفي</button>
+        <button type="button" data-route="admin" id="top-admin-btn" class="nav-btn px-3 py-1.5 rounded-xl cursor-pointer hidden">لوحة التحكم</button>
+      </nav>
+
+      <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+        <button type="button" id="theme-btn" class="px-2.5 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-bold cursor-pointer" title="تبديل الثيم">
+          🎨 <span id="theme-label" class="hidden sm:inline">Cyber</span>
+        </button>
+        <button type="button" id="spark-btn" class="px-2.5 py-1.5 rounded-xl accent-btn text-xs cursor-pointer" title="Spark Mode">✨</button>
+        <button type="button" id="auth-open-btn" class="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 text-xs font-extrabold cursor-pointer">
+          دخول / حساب
+        </button>
+        <div id="auth-chip" class="hidden items-center gap-1.5">
+          <button type="button" data-route="profile" id="auth-chip-name" class="px-2.5 py-1.5 rounded-xl bg-white/10 border border-white/15 text-xs font-bold accent-text cursor-pointer"></button>
+          <button type="button" id="logout-btn" class="px-2.5 py-1.5 rounded-xl bg-rose-500/20 border border-rose-400/30 text-xs font-bold text-rose-200 cursor-pointer">خروج</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Toast Banner -->
+  <div id="toast" class="fixed top-20 left-1/2 -translate-x-1/2 z-50 hidden px-4 py-2 rounded-xl bg-slate-900/95 border border-white/20 text-xs sm:text-sm font-bold text-white shadow-2xl"></div>
+
+  <!-- Main SPA Pages -->
+  <main class="max-w-7xl mx-auto px-3 sm:px-6 py-6 pb-28 space-y-6">
+    <!-- 1. الرئيسية -->
+    <section id="page-home" class="page-view active space-y-6">
+      <div class="glass p-6 sm:p-10 grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+        <div class="lg:col-span-7 space-y-4">
+          <span class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/5 border border-white/10 text-xs font-bold accent-text">
+            ⚡ أهلاً بك في عالم Eng. Zoz
+          </span>
+          <h1 class="text-3xl sm:text-5xl font-black leading-tight text-white">
+            زياد <span class="accent-text">Eng.ZOZ</span> — هندسة، إبداع، وشطرنج
+          </h1>
+          <p class="text-sm sm:text-base text-gray-300 leading-relaxed">
+            منصة متكاملة بنظام صفحات مستقلة تضم أعمالي (مثل هوية مكه للمنظفات)، ركن الأكواد الجاهزة، حائط الرسائل للأعضاء، وساحة شطرنج تفاعلية كاملة ضد صديق أو البوت مع لوحة متصدرين.
+          </p>
+          <div class="flex flex-wrap gap-2.5 pt-1">
+            <button type="button" data-route="gaming" class="px-5 py-2.5 rounded-xl accent-btn text-sm cursor-pointer">♟️ العب الشطرنج</button>
+            <button type="button" data-route="projects" class="px-5 py-2.5 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 text-sm font-bold cursor-pointer">استعرض أعمالي</button>
+            <button type="button" data-route="contact" class="px-5 py-2.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-sm font-bold cursor-pointer">تواصل معايا</button>
+          </div>
+        </div>
+        <div class="lg:col-span-5 grid grid-cols-2 gap-3">
+          <div class="p-4 rounded-2xl bg-white/5 border border-white/10">
+            <div class="text-xs text-gray-400">المشاريع</div>
+            <div id="stat-projects" class="text-2xl font-black accent-text mt-1">0</div>
+          </div>
+          <div class="p-4 rounded-2xl bg-white/5 border border-white/10">
+            <div class="text-xs text-gray-400">الأكواد</div>
+            <div id="stat-snippets" class="text-2xl font-black text-purple-300 mt-1">0</div>
+          </div>
+          <div class="p-4 rounded-2xl bg-white/5 border border-white/10">
+            <div class="text-xs text-gray-400">رسائل الحائط</div>
+            <div id="stat-guestbook" class="text-2xl font-black text-emerald-300 mt-1">0</div>
+          </div>
+          <div class="p-4 rounded-2xl bg-white/5 border border-white/10">
+            <div class="text-xs text-gray-400">الأعضاء</div>
+            <div id="stat-users" class="text-2xl font-black text-amber-300 mt-1">0</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. عني -->
+    <section id="page-about" class="page-view space-y-6">
+      <div class="glass p-6 sm:p-8 space-y-5">
+        <h2 class="text-2xl sm:text-3xl font-black text-white">عني — Eng. Zoz</h2>
+        <p class="text-sm sm:text-base text-gray-300 leading-relaxed">
+          أنا زياد (Eng.ZOZ)، بحب أدمج التصميم العصري مع البرمجة التفاعلية والألعاب الذهنية. بنيت «عالم Eng. Zoz» عشان يكون مساحة تجمع بين مشاريعي، أكوادي، مجتمع الأعضاء، وتحديات الشطرنج.
+        </p>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div class="p-4 rounded-2xl bg-white/5 border border-white/10 space-y-1.5">
+            <div class="font-extrabold accent-text">Web & SPA Architecture</div>
+            <p class="text-xs text-gray-300">واجهات RTL سريعة، أنظمة ثيمات نيون، وتجارب متجاوبة على الموبايل.</p>
+          </div>
+          <div class="p-4 rounded-2xl bg-white/5 border border-white/10 space-y-1.5">
+            <div class="font-extrabold text-purple-300">Brand & Visual Identity</div>
+            <p class="text-xs text-gray-300">تصميم شعارات وهويات بصرية واضحة مثل مشروع مكه للمنظفات.</p>
+          </div>
+          <div class="p-4 rounded-2xl bg-white/5 border border-white/10 space-y-1.5">
+            <div class="font-extrabold text-emerald-300">Game Logic & Algorithms</div>
+            <p class="text-xs text-gray-300">قواعد شطرنج كاملة، تبييت، أخذ بالتعدي، ترقية، وبوت ذكي.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. أعمالي -->
+    <section id="page-projects" class="page-view space-y-5">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <h2 class="text-2xl sm:text-3xl font-black text-white">أعمالي</h2>
+        <span class="text-xs text-gray-400">اضغط على أي مشروع للمعاينة، أو استخدم الإعجاب والحفظ</span>
+      </div>
+      <div id="projects-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+    </section>
+
+    <!-- 4. الجيمينج (Chess Centerpiece) -->
+    <section id="page-gaming" class="page-view space-y-5">
+      <div class="glass p-5 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 class="text-2xl font-black text-white">♟️ ساحة الشطرنج — عالم Eng. Zoz</h2>
+          <p id="chess-status" class="text-xs sm:text-sm font-bold accent-text mt-0.5">دور الأبيض (أنت)</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2 text-xs font-bold">
+          <select id="chess-mode" class="px-3 py-2 rounded-xl bg-slate-900 border border-white/15 text-white outline-none cursor-pointer">
+            <option value="bot">ضد البوت (الأسود)</option>
+            <option value="pvp">لاعبان (2P)</option>
+          </select>
+          <button type="button" id="chess-undo" class="px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 cursor-pointer">↩ تراجع</button>
+          <button type="button" id="chess-new" class="px-4 py-2 rounded-xl accent-btn cursor-pointer">مباراة جديدة</button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+        <div class="lg:col-span-7 glass p-4 sm:p-5 flex flex-col items-center gap-3">
+          <div class="w-full max-w-[540px] flex items-center justify-between text-xs text-gray-300">
+            <span>مأسور الأبيض: <span id="captured-white" class="text-base">—</span></span>
+            <span>مأسور الأسود: <span id="captured-black" class="text-base">—</span></span>
+          </div>
+          <div id="chess-board" class="chess-board" role="grid" aria-label="رقعة الشطرنج"></div>
+        </div>
+
+        <aside class="lg:col-span-5 space-y-4">
+          <div class="glass p-4 space-y-2">
+            <h3 class="text-sm font-black text-white">سجل النقلات</h3>
+            <div id="chess-history" class="max-h-48 overflow-y-auto text-xs font-mono text-gray-200 grid grid-cols-2 gap-1.5 bg-black/35 p-3 rounded-xl"></div>
+          </div>
+
+          <div class="glass p-4 space-y-2.5">
+            <h3 class="text-sm font-black text-white flex items-center gap-2">🏆 لوحة متصدرين الشطرنج</h3>
+            <div id="leaderboard-list" class="space-y-2 text-xs"></div>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- 5. الأكواد -->
+    <section id="page-snippets" class="page-view space-y-5">
+      <h2 class="text-2xl sm:text-3xl font-black text-white">ركن الأكواد</h2>
+      <div id="snippets-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+    </section>
+
+    <!-- 6. حائط الرسائل -->
+    <section id="page-guestbook" class="page-view space-y-5">
+      <div class="glass p-5 space-y-3">
+        <h2 class="text-2xl font-black text-white">حائط الرسائل</h2>
+        <p id="guestbook-auth-note" class="text-xs text-amber-300 hidden">سجّل الدخول أولاً لتتمكن من نشر رسالة في حائط الرسائل.</p>
+        <div id="guestbook-form-row" class="flex flex-col sm:flex-row gap-2">
+          <input id="guestbook-input" type="text" placeholder="اكتب رسالتك أو تشجيعك لـ Eng. Zoz..." class="flex-1 px-4 py-2.5 rounded-xl bg-white/5 border border-white/15 text-sm outline-none" />
+          <button type="button" id="guestbook-send" class="px-5 py-2.5 rounded-xl accent-btn text-sm cursor-pointer">نشر</button>
+        </div>
+      </div>
+      <div id="guestbook-list" class="space-y-3"></div>
+    </section>
+
+    <!-- 7. ملفي -->
+    <section id="page-profile" class="page-view space-y-5">
+      <div class="glass p-6 space-y-4">
+        <h2 class="text-2xl font-black text-white">ملفي الشخصي</h2>
+        <div id="profile-guest" class="text-sm text-gray-400">سجّل الدخول لتعديل اسمك ونبذتك ومشاهدة مشاريعك المحفوظة.</div>
+        <div id="profile-editor" class="hidden space-y-3 max-w-xl">
+          <div class="text-xs text-gray-400">البريد: <span id="profile-email" class="text-white font-bold"></span></div>
+          <input id="profile-name" type="text" placeholder="الاسم" class="w-full px-4 py-2.5 rounded-xl bg-white/5 border border-white/15 text-sm outline-none" />
+          <textarea id="profile-bio" rows="3" placeholder="نبذة عنك..." class="w-full px-4 py-2.5 rounded-xl bg-white/5 border border-white/15 text-sm outline-none"></textarea>
+          <button type="button" id="profile-save" class="px-5 py-2.5 rounded-xl accent-btn text-sm cursor-pointer">حفظ التعديلات</button>
+        </div>
+        <div class="pt-2">
+          <h3 class="text-sm font-black text-white mb-2">المشاريع المحفوظة</h3>
+          <div id="profile-bookmarks" class="flex flex-wrap gap-2 text-xs"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 8. تواصل معايا -->
+    <section id="page-contact" class="page-view space-y-5">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <div class="lg:col-span-5 glass p-6 space-y-4">
+          <h2 class="text-2xl font-black text-white">تواصل معايا</h2>
+          <p class="text-xs text-gray-400">أزرار نسخ مباشرة لبيانات التواصل الرسمية.</p>
+
+          <div class="p-4 rounded-2xl bg-white/5 border border-white/10 flex items-center justify-between gap-2">
+            <div>
+              <div class="text-xs text-gray-400">واتساب</div>
+              <div class="text-base font-black text-emerald-300" dir="ltr">01042331472</div>
+            </div>
+            <button type="button" data-copy="01042331472" class="copy-btn px-3.5 py-2 rounded-xl bg-emerald-500/20 border border-emerald-400/30 text-emerald-200 text-xs font-bold cursor-pointer">نسخ</button>
+          </div>
+
+          <div class="p-4 rounded-2xl bg-white/5 border border-white/10 flex items-center justify-between gap-2">
+            <div>
+              <div class="text-xs text-gray-400">تيك توك</div>
+              <div class="text-base font-black accent-text" dir="ltr">@Zeyad.emad73</div>
+            </div>
+            <button type="button" data-copy="@Zeyad.emad73" class="copy-btn px-3.5 py-2 rounded-xl bg-cyan-500/20 border border-cyan-400/30 text-cyan-200 text-xs font-bold cursor-pointer">نسخ</button>
+          </div>
+        </div>
+
+        <form id="contact-form" class="lg:col-span-7 glass p-6 space-y-3">
+          <h3 class="text-lg font-black text-white">أرسل رسالة للآدمن</h3>
+          <input id="contact-name" type="text" required placeholder="اسمك" class="w-full px-4 py-2.5 rounded-xl bg-white/5 border border-white/15 text-sm outline-none" />
+          <input id="contact-email" type="email" required placeholder="بريدك الإلكتروني" class="w-full px-4 py-2.5 rounded-xl bg-white/5 border border-white/15 text-sm outline-none" />
+          <textarea id="contact-msg" rows="4" required placeholder="اكتب رسالتك..." class="w-full px-4 py-2.5 rounded-xl bg-white/5 border border-white/15 text-sm outline-none"></textarea>
+          <button type="submit" class="px-5 py-2.5 rounded-xl accent-btn text-sm cursor-pointer">إرسال الرسالة</button>
+        </form>
+      </div>
+    </section>
+
+    <!-- 9. لوحة التحكم (Admin Only) -->
+    <section id="page-admin" class="page-view space-y-5">
+      <div class="glass p-6 space-y-6">
+        <h2 class="text-2xl font-black text-white">لوحة تحكم الآدمن</h2>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+          <form id="admin-add-project" class="p-4 rounded-2xl bg-white/5 border border-white/10 space-y-2.5">
+            <div class="text-sm font-black accent-text">إضافة مشروع جديد</div>
+            <input id="adm-title" type="text" required placeholder="اسم المشروع" class="w-full px-3 py-2 rounded-xl bg-black/40 border border-white/10 text-xs outline-none" />
+            <input id="adm-tag" type="text" required placeholder="التصنيف (مثال: Branding / Web)" class="w-full px-3 py-2 rounded-xl bg-black/40 border border-white/10 text-xs outline-none" />
+            <textarea id="adm-desc" rows="2" required placeholder="وصف المشروع" class="w-full px-3 py-2 rounded-xl bg-black/40 border border-white/10 text-xs outline-none"></textarea>
+            <button type="submit" class="px-4 py-2 rounded-xl accent-btn text-xs cursor-pointer">إضافة</button>
+          </form>
+
+          <div class="p-4 rounded-2xl bg-white/5 border border-white/10 space-y-2">
+            <div class="text-sm font-black text-amber-300">إدارة المشاريع الحالية</div>
+            <div id="admin-projects-list" class="space-y-2 max-h-56 overflow-y-auto text-xs"></div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+          <div class="p-4 rounded-2xl bg-white/5 border border-white/10 space-y-2">
+            <div class="text-sm font-black accent-text">الرسائل الواردة</div>
+            <div id="admin-messages-list" class="space-y-2 max-h-60 overflow-y-auto text-xs"></div>
+          </div>
+          <div class="p-4 rounded-2xl bg-white/5 border border-white/10 space-y-2">
+            <div class="text-sm font-black text-emerald-300">الأعضاء المسجلون</div>
+            <div id="admin-users-list" class="space-y-2 max-h-60 overflow-y-auto text-xs"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Mobile Bottom Navigation -->
+  <nav class="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-[#050509]/92 backdrop-blur-xl border-t border-white/10 px-2 py-1.5 flex items-center justify-around text-[11px] font-bold">
+    <button type="button" data-route="home" class="mnav-btn px-2 py-1.5 rounded-lg cursor-pointer">🏠 الرئيسية</button>
+    <button type="button" data-route="projects" class="mnav-btn px-2 py-1.5 rounded-lg cursor-pointer">💼 أعمالي</button>
+    <button type="button" data-route="gaming" class="mnav-btn px-2 py-1.5 rounded-lg cursor-pointer">♟️ شطرنج</button>
+    <button type="button" data-route="guestbook" class="mnav-btn px-2 py-1.5 rounded-lg cursor-pointer">💬 الرسائل</button>
+    <button type="button" data-route="contact" class="mnav-btn px-2 py-1.5 rounded-lg cursor-pointer">📞 تواصل</button>
+    <button type="button" data-route="admin" id="mnav-admin-btn" class="mnav-btn px-2 py-1.5 rounded-lg cursor-pointer hidden">🛡️ تحكم</button>
+  </nav>
+
+  <!-- Built-in Web Audio Lo-Fi Player -->
+  <div class="fixed bottom-16 lg:bottom-4 left-4 z-40 glass px-3.5 py-2 flex items-center gap-2.5 text-xs">
+    <button type="button" id="lofi-btn" class="w-8 h-8 rounded-lg accent-btn flex items-center justify-center cursor-pointer" title="تشغيل/إيقاف Lo-Fi">▶</button>
+    <div>
+      <div class="font-black text-white leading-none">Lo-Fi Ambient</div>
+      <div id="lofi-status" class="text-[10px] text-gray-400">متوقف</div>
+    </div>
+  </div>
+
+  <!-- Auth Modal -->
+  <div id="auth-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+    <div class="glass w-full max-w-md p-6 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 id="auth-title" class="text-lg font-black text-white">تسجيل الدخول</h3>
+        <button type="button" id="auth-close" class="text-gray-400 hover:text-white text-lg cursor-pointer">✕</button>
+      </div>
+      <div class="flex gap-2 text-xs font-bold">
+        <button type="button" id="tab-login" class="flex-1 py-2 rounded-xl accent-btn cursor-pointer">دخول</button>
+        <button type="button" id="tab-register" class="flex-1 py-2 rounded-xl bg-white/10 cursor-pointer">حساب جديد</button>
+      </div>
+      <form id="auth-form" class="space-y-3">
+        <input id="auth-name" type="text" placeholder="الاسم الكامل" class="hidden w-full px-3.5 py-2.5 rounded-xl bg-white/5 border border-white/15 text-sm outline-none" />
+        <input id="auth-email" type="email" required placeholder="البريد الإلكتروني" class="w-full px-3.5 py-2.5 rounded-xl bg-white/5 border border-white/15 text-sm outline-none" />
+        <input id="auth-pass" type="password" required placeholder="كلمة المرور" class="w-full px-3.5 py-2.5 rounded-xl bg-white/5 border border-white/15 text-sm outline-none" />
+        <button type="submit" id="auth-submit" class="w-full py-2.5 rounded-xl accent-btn text-sm cursor-pointer">دخول</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Project Preview Modal -->
+  <div id="project-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+    <div class="glass w-full max-w-lg p-6 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 id="pm-title" class="text-xl font-black text-white"></h3>
+        <button type="button" id="pm-close" class="text-gray-400 hover:text-white text-lg cursor-pointer">✕</button>
+      </div>
+      <div id="pm-svg" class="rounded-2xl bg-black/40 border border-white/10 p-4 flex items-center justify-center"></div>
+      <span id="pm-tag" class="inline-block px-3 py-1 rounded-full bg-white/10 text-xs font-bold accent-text"></span>
+      <p id="pm-desc" class="text-sm text-gray-300 leading-relaxed"></p>
+    </div>
+  </div>
+
+  <!-- Pawn Promotion Modal -->
+  <div id="promo-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+    <div class="glass w-full max-w-xs p-5 text-center space-y-3">
+      <h3 class="text-base font-black text-white">ترقية الجندي</h3>
+      <div id="promo-choices" class="grid grid-cols-4 gap-2 text-3xl"></div>
+    </div>
+  </div>
+
+  <!-- Runtime Error Diagnostic Banner (shown only on real errors) -->
+  <div id="error-banner" class="hidden fixed bottom-4 right-4 z-[90] max-w-md w-[92vw] rounded-2xl bg-rose-950/95 border border-rose-400/60 p-3.5 text-xs text-rose-100 shadow-2xl space-y-2">
+    <div class="flex items-center justify-between font-black">
+      <span>⚠️ خطأ أثناء التشغيل</span>
+      <div class="flex gap-1.5">
+        <button type="button" id="error-copy" class="px-2 py-0.5 rounded bg-white/15 cursor-pointer">نسخ</button>
+        <button type="button" id="error-close" class="px-2 py-0.5 rounded bg-white/15 cursor-pointer">إغلاق</button>
+      </div>
+    </div>
+    <pre id="error-text" class="whitespace-pre-wrap break-all font-mono text-[11px] bg-black/40 p-2 rounded-lg"></pre>
+  </div>
+
+  <script>
+    // Global Runtime Error Boundary
+    (() => {
+      const banner = document.getElementById('error-banner');
+      const text = document.getElementById('error-text');
+      const copyBtn = document.getElementById('error-copy');
+      const closeBtn = document.getElementById('error-close');
+      let lastErr = '';
+      const show = (msg, src, line) => {
+        lastErr = `${msg || 'Error'}${src ? ` @ ${src}` : ''}${line ? `:${line}` : ''}`;
+        if (text) text.textContent = lastErr;
+        banner?.classList.remove('hidden');
+      };
+      window.addEventListener('error', (e) => show(e?.message, e?.filename, e?.lineno));
+      window.addEventListener('unhandledrejection', (e) => show(e?.reason?.message || String(e?.reason || 'Promise error'), 'promise', ''));
+      copyBtn?.addEventListener('click', () => {
+        try {
+          const ta = document.createElement('textarea');
+          ta.value = lastErr;
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand('copy');
+          document.body.removeChild(ta);
+        } catch {}
+      });
+      closeBtn?.addEventListener('click', () => banner?.classList.add('hidden'));
+    })();
+
+    // Local Storage Store & Seed Data
+    const Store = (() => {
+      const ADMIN_EMAIL = 'zezoemad7187@gmail.com';
+      const ADMIN_PASS = '112010ZB';
+      const K = {
+        USERS: 'zoz_spa_users',
+        SESSION: 'zoz_spa_session',
+        PROJECTS: 'zoz_spa_projects',
+        SNIPPETS: 'zoz_spa_snippets',
+        GUESTBOOK: 'zoz_spa_guestbook',
+        MESSAGES: 'zoz_spa_messages',
+        LEADERBOARD: 'zoz_spa_leaderboard',
+        THEME: 'zoz_spa_theme'
+      };
+
+      const read = (key, fb) => {
+        try { const raw = localStorage.getItem(key); return raw ? JSON.parse(raw) : fb; }
+        catch { return fb; }
+      };
+      const write = (key, val) => {
+        try { localStorage.setItem(key, JSON.stringify(val)); } catch {}
+      };
+
+      function seed() {
+        const users = read(K.USERS, []);
+        if (!users.some((u) => u.email.toLowerCase() === ADMIN_EMAIL)) {
+          users.unshift({ name: 'Eng. Zoz', email: ADMIN_EMAIL, password: ADMIN_PASS, role: 'admin', bio: 'مؤسس عالم Eng. Zoz' });
+          write(K.USERS, users);
+        }
+        if (!localStorage.getItem(K.PROJECTS)) {
+          write(K.PROJECTS, [
+            {
+              id: 'makka-detergents',
+              title: 'مكه للمنظفات — هوية وشعار',
+              tag: 'Branding',
+              desc: 'تصميم هوية بصرية وشعار عصري لمشروع مكه للمنظفات بألوان نظافة واضحة وتطبيقات تغليف.',
+              likes: 24,
+              badge: 'makka'
+            },
+            {
+              id: 'cyber-spa',
+              title: 'منصة عالم Eng. Zoz',
+              tag: 'SPA',
+              desc: 'موقع شخصي متعدد الصفحات بواجهة Glassmorphism، حسابات محلية، ولوحة تحكم آدمن.',
+              likes: 18,
+              badge: 'spa'
+            },
+            {
+              id: 'chess-engine',
+              title: 'محرك شطرنج 8×8',
+              tag: 'Game',
+              desc: 'لعبة شطرنج متكاملة بقواعد التبييت والأخذ بالتعدي والترقية مع وضع ضد البوت.',
+              likes: 31,
+              badge: 'chess'
+            }
+          ]);
+        }
+        if (!localStorage.getItem(K.SNIPPETS)) {
+          write(K.SNIPPETS, [
+            { id: 's1', title: 'Neon Glass Card', lang: 'CSS', code: '.glass { background: rgba(15,20,38,.72); backdrop-filter: blur(16px); border: 1px solid rgba(255,255,255,.12); }' },
+            { id: 's2', title: 'Safe LocalStorage Helper', lang: 'JS', code: 'const saveJSON = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };' },
+            { id: 's3', title: 'Quick Leaderboard Rank', lang: 'Python', code: 'def top_players(scores, n=5):\n    return sorted(scores, key=lambda x: x["score"], reverse=True)[:n]' }
+          ]);
+        }
+        if (!localStorage.getItem(K.GUESTBOOK)) {
+          write(K.GUESTBOOK, [
+            { id: 'g1', author: 'Eng. Zoz', text: 'أهلاً بك في حائط الرسائل! اكتب رأيك أو اتحداك في الشطرنج.', time: 'الآن' }
+          ]);
+        }
+        if (!localStorage.getItem(K.LEADERBOARD)) {
+          write(K.LEADERBOARD, [
+            { name: 'Eng. Zoz', email: ADMIN_EMAIL, score: 150, result: 'بطل الشطرنج' }
+          ]);
+        }
+      }
+
+      const getSession = () => read(K.SESSION, null);
+      const isAdmin = () => {
+        const s = getSession();
+        return Boolean(s && s.email.toLowerCase() === ADMIN_EMAIL);
+      };
+      return { ADMIN_EMAIL, ADMIN_PASS, K, read, write, seed, getSession, isAdmin };
+    })();
+
+    const toast = (msg) => {
+      const el = document.getElementById('toast');
+      if (!el) return;
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(toast._t);
+      toast._t = setTimeout(() => el.classList.add('hidden'), 2400);
+    };
+
+    const copyText = (value) => {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = value;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        toast(`تم النسخ: ${value}`);
+      } catch {
+        toast('تعذر النسخ');
+      }
+    };
+
+    // Router
+    const Router = (() => {
+      let current = 'home';
+      function go(route) {
+        if (route === 'admin' && !Store.isAdmin()) {
+          toast('لوحة التحكم متاحة للآدمن فقط');
+          route = 'home';
+        }
+        current = route;
+        document.querySelectorAll('.page-view').forEach((sec) => {
+          sec.classList.toggle('active', sec.id === `page-${route}`);
+        });
+        document.querySelectorAll('.nav-btn').forEach((btn) => {
+          const active = btn.dataset.route === route;
+          btn.className = active
+            ? 'nav-btn px-3 py-1.5 rounded-xl accent-btn cursor-pointer'
+            : 'nav-btn px-3 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 text-gray-300 cursor-pointer';
+        });
+        document.querySelectorAll('.mnav-btn').forEach((btn) => {
+          const active = btn.dataset.route === route;
+          btn.className = `mnav-btn px-2 py-1.5 rounded-lg cursor-pointer ${active ? 'accent-btn' : 'text-gray-300'}`;
+        });
+        if (route === 'admin') renderAdmin();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+      return { go, getCurrent: () => current };
+    })();
+
+    // Auth & Profile
+    const Auth = (() => {
+      let mode = 'login';
+      function sync() {
+        const s = Store.getSession();
+        const openBtn = document.getElementById('auth-open-btn');
+        const chip = document.getElementById('auth-chip');
+        const chipName = document.getElementById('auth-chip-name');
+        const topAdmin = document.getElementById('top-admin-btn');
+        const mobAdmin = document.getElementById('mnav-admin-btn');
+        const gbNote = document.getElementById('guestbook-auth-note');
+        const gbRow = document.getElementById('guestbook-form-row');
+        const pGuest = document.getElementById('profile-guest');
+        const pEditor = document.getElementById('profile-editor');
+
+        if (s) {
+          openBtn?.classList.add('hidden');
+          chip?.classList.remove('hidden');
+          chip?.classList.add('flex');
+          if (chipName) chipName.textContent = s.name;
+          const admin = Store.isAdmin();
+          topAdmin?.classList.toggle('hidden', !admin);
+          mobAdmin?.classList.toggle('hidden', !admin);
+          gbNote?.classList.add('hidden');
+          gbRow?.classList.remove('hidden');
+          pGuest?.classList.add('hidden');
+          pEditor?.classList.remove('hidden');
+          document.getElementById('profile-email').textContent = s.email;
+          document.getElementById('profile-name').value = s.name || '';
+          document.getElementById('profile-bio').value = s.bio || '';
+        } else {
+          openBtn?.classList.remove('hidden');
+          chip?.classList.add('hidden');
+          chip?.classList.remove('flex');
+          topAdmin?.classList.add('hidden');
+          mobAdmin?.classList.add('hidden');
+          gbNote?.classList.remove('hidden');
+          gbRow?.classList.add('hidden');
+          pGuest?.classList.remove('hidden');
+          pEditor?.classList.add('hidden');
+          if (Router.getCurrent() === 'admin') Router.go('home');
+        }
+        renderStats();
+        renderBookmarks();
+      }
+
+      function open(initial = 'login') {
+        mode = initial;
+        const isLogin = mode === 'login';
+        document.getElementById('auth-title').textContent = isLogin ? 'تسجيل الدخول' : 'إنشاء حساب جديد';
+        document.getElementById('auth-submit').textContent = isLogin ? 'دخول' : 'إنشاء الحساب';
+        document.getElementById('auth-name').classList.toggle('hidden', isLogin);
+        document.getElementById('tab-login').className = `flex-1 py-2 rounded-xl cursor-pointer ${isLogin ? 'accent-btn' : 'bg-white/10'}`;
+        document.getElementById('tab-register').className = `flex-1 py-2 rounded-xl cursor-pointer ${!isLogin ? 'accent-btn' : 'bg-white/10'}`;
+        const modal = document.getElementById('auth-modal');
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+      }
+
+      function close() {
+        const modal = document.getElementById('auth-modal');
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      }
+
+      function bind() {
+        document.getElementById('auth-open-btn')?.addEventListener('click', () => open('login'));
+        document.getElementById('auth-close')?.addEventListener('click', close);
+        document.getElementById('tab-login')?.addEventListener('click', () => open('login'));
+        document.getElementById('tab-register')?.addEventListener('click', () => open('register'));
+        document.getElementById('logout-btn')?.addEventListener('click', () => {
+          localStorage.removeItem(Store.K.SESSION);
+          toast('تم تسجيل الخروج');
+          sync();
+        });
+        document.getElementById('auth-form')?.addEventListener('submit', (e) => {
+          e.preventDefault();
+          const email = (document.getElementById('auth-email').value || '').trim().toLowerCase();
+          const pass = document.getElementById('auth-pass').value || '';
+          const name = (document.getElementById('auth-name').value || '').trim();
+          const users = Store.read(Store.K.USERS, []);
+
+          if (mode === 'login') {
+            const u = users.find((x) => x.email.toLowerCase() === email && x.password === pass);
+            if (!u) { toast('بيانات الدخول غير صحيحة'); return; }
+            Store.write(Store.K.SESSION, { email: u.email, name: u.name, bio: u.bio || '' });
+            toast(`أهلاً ${u.name}`);
+            close();
+            sync();
+          } else {
+            if (users.some((x) => x.email.toLowerCase() === email)) { toast('البريد مسجل مسبقاً'); return; }
+            const newUser = { name: name || email.split('@')[0], email, password: pass, role: 'member', bio: '' };
+            users.push(newUser);
+            Store.write(Store.K.USERS, users);
+            Store.write(Store.K.SESSION, { email: newUser.email, name: newUser.name, bio: '' });
+            toast('تم إنشاء الحساب بنجاح');
+            close();
+            sync();
+          }
+        });
+
+        document.getElementById('profile-save')?.addEventListener('click', () => {
+          const s = Store.getSession();
+          if (!s) return;
+          const name = (document.getElementById('profile-name').value || '').trim() || s.name;
+          const bio = (document.getElementById('profile-bio').value || '').trim();
+          s.name = name; s.bio = bio;
+          Store.write(Store.K.SESSION, s);
+          const users = Store.read(Store.K.USERS, []);
+          const idx = users.findIndex((u) => u.email === s.email);
+          if (idx >= 0) { users[idx].name = name; users[idx].bio = bio; Store.write(Store.K.USERS, users); }
+          toast('تم حفظ التعديلات');
+          sync();
+        });
+      }
+      return { sync, bind };
+    })();
+
+    // Projects, Snippets, Guestbook, Admin
+    const SVG_BADGES = {
+      makka: `<svg viewBox="0 0 240 110" class="w-44 h-20"><rect rx="18" width="240" height="110" fill="#0b2938"/><circle cx="62" cy="55" r="24" fill="#00f0ff" opacity="0.22"/><path d="M50 68V42l12 14 12-14v26" stroke="#00f0ff" stroke-width="5" fill="none" stroke-linecap="round"/><text x="148" y="63" fill="#fff" font-size="22" font-weight="900" text-anchor="middle" font-family="Cairo,sans-serif">مكه للمنظفات</text></svg>`,
+      spa: `<svg viewBox="0 0 240 110" class="w-44 h-20"><rect rx="18" width="240" height="110" fill="#180d30"/><text x="120" y="64" fill="#c084fc" font-size="24" font-weight="900" text-anchor="middle" font-family="Cairo,sans-serif">Eng. Zoz SPA</text></svg>`,
+      chess: `<svg viewBox="0 0 240 110" class="w-44 h-20"><rect rx="18" width="240" height="110" fill="#0b1f24"/><text x="120" y="68" fill="#10b981" font-size="40" text-anchor="middle">♛ ♞</text></svg>`
+    };
+
+    function getBookmarks() {
+      const s = Store.getSession();
+      return s ? Store.read(`zoz_bm_${s.email}`, []) : [];
+    }
+
+    function toggleBookmark(id) {
+      const s = Store.getSession();
+      if (!s) { toast('سجّل الدخول لحفظ المشاريع'); return; }
+      const key = `zoz_bm_${s.email}`;
+      const list = Store.read(key, []);
+      Store.write(key, list.includes(id) ? list.filter((x) => x !== id) : [...list, id]);
+      renderProjects();
+      renderBookmarks();
+    }
+
+    function likeProject(id) {
+      const list = Store.read(Store.K.PROJECTS, []);
+      const item = list.find((p) => p.id === id);
+      if (item) item.likes = (item.likes || 0) + 1;
+      Store.write(Store.K.PROJECTS, list);
+      renderProjects();
+    }
+
+    function openProjectModal(id) {
+      const p = Store.read(Store.K.PROJECTS, []).find((x) => x.id === id);
+      if (!p) return;
+      document.getElementById('pm-title').textContent = p.title;
+      document.getElementById('pm-tag').textContent = p.tag;
+      document.getElementById('pm-desc').textContent = p.desc;
+      document.getElementById('pm-svg').innerHTML = SVG_BADGES[p.badge] || SVG_BADGES.spa;
+      const m = document.getElementById('project-modal');
+      m.classList.remove('hidden'); m.classList.add('flex');
+    }
+
+    function renderProjects() {
+      const grid = document.getElementById('projects-grid');
+      if (!grid) return;
+      const projects = Store.read(Store.K.PROJECTS, []);
+      const bm = getBookmarks();
+      grid.innerHTML = projects.map((p) => {
+        const saved = bm.includes(p.id);
+        return `
+          <article class="glass p-5 flex flex-col justify-between gap-4">
+            <div class="space-y-2.5">
+              <div class="rounded-xl bg-black/35 border border-white/10 p-3 flex items-center justify-center cursor-pointer" onclick="openProjectModal('${p.id}')">
+                ${SVG_BADGES[p.badge] || SVG_BADGES.spa}
+              </div>
+              <span class="inline-block px-2.5 py-0.5 rounded-full bg-white/10 text-[11px] font-bold accent-text">${p.tag}</span>
+              <h3 class="text-lg font-black text-white cursor-pointer" onclick="openProjectModal('${p.id}')">${p.title}</h3>
+              <p class="text-xs text-gray-300 leading-relaxed">${p.desc}</p>
+            </div>
+            <div class="flex items-center gap-2 text-xs font-bold">
+              <button type="button" onclick="likeProject('${p.id}')" class="px-3 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 cursor-pointer">❤️ ${p.likes || 0}</button>
+              <button type="button" onclick="toggleBookmark('${p.id}')" class="px-3 py-1.5 rounded-xl cursor-pointer ${saved ? 'accent-btn' : 'bg-white/5 hover:bg-white/10'}">${saved ? 'محفوظ' : 'حفظ'}</button>
+              <button type="button" onclick="openProjectModal('${p.id}')" class="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/15 cursor-pointer">معاينة</button>
+            </div>
+          </article>`;
+      }).join('');
+    }
+
+    function renderBookmarks() {
+      const box = document.getElementById('profile-bookmarks');
+      if (!box) return;
+      const projects = Store.read(Store.K.PROJECTS, []);
+      const bm = getBookmarks();
+      const saved = projects.filter((p) => bm.includes(p.id));
+      box.innerHTML = saved.length
+        ? saved.map((p) => `<span class="px-3 py-1 rounded-xl bg-white/10 font-bold text-white">${p.title}</span>`).join('')
+        : '<span class="text-gray-400">لا توجد مشاريع محفوظة بعد.</span>';
+    }
+
+    function renderSnippets() {
+      const grid = document.getElementById('snippets-grid');
+      if (!grid) return;
+      const list = Store.read(Store.K.SNIPPETS, []);
+      grid.innerHTML = list.map((s) => `
+        <div class="glass p-5 space-y-3">
+          <div class="flex items-center justify-between">
+            <div class="font-black text-sm text-white">${s.title} <span class="text-[11px] accent-text">(${s.lang})</span></div>
+            <button type="button" data-code="${encodeURIComponent(s.code)}" class="snip-copy px-3 py-1 rounded-lg bg-white/10 hover:bg-white/15 text-xs font-bold cursor-pointer">نسخ</button>
+          </div>
+          <pre class="p-3 rounded-xl bg-black/50 text-[11px] font-mono text-cyan-200 overflow-x-auto" dir="ltr">${s.code}</pre>
+        </div>`).join('');
+      grid.querySelectorAll('.snip-copy').forEach((btn) => {
+        btn.addEventListener('click', () => copyText(decodeURIComponent(btn.dataset.code || '')));
+      });
+    }
+
+    function renderGuestbook() {
+      const box = document.getElementById('guestbook-list');
+      if (!box) return;
+      const list = Store.read(Store.K.GUESTBOOK, []);
+      box.innerHTML = list.map((g) => `
+        <div class="glass p-4 flex items-start justify-between gap-3">
+          <div>
+            <div class="text-xs font-black accent-text">${g.author}</div>
+            <div class="text-sm text-gray-200 mt-1">${g.text}</div>
+          </div>
+          <span class="text-[11px] text-gray-500 shrink-0">${g.time || ''}</span>
+        </div>`).join('');
+    }
+
+    function renderAdmin() {
+      if (!Store.isAdmin()) return;
+      const projects = Store.read(Store.K.PROJECTS, []);
+      document.getElementById('admin-projects-list').innerHTML = projects.map((p) => `
+        <div class="flex items-center justify-between p-2.5 rounded-xl bg-black/40 border border-white/10">
+          <span class="font-bold text-white">${p.title}</span>
+          <button type="button" onclick="deleteProject('${p.id}')" class="px-2.5 py-1 rounded-lg bg-rose-500/20 text-rose-200 cursor-pointer">حذف</button>
+        </div>`).join('');
+
+      const msgs = Store.read(Store.K.MESSAGES, []);
+      document.getElementById('admin-messages-list').innerHTML = msgs.length
+        ? msgs.map((m) => `<div class="p-2.5 rounded-xl bg-black/40 border border-white/10"><div class="font-bold text-white">${m.name} (${m.email})</div><div class="text-gray-300 mt-1">${m.msg}</div></div>`).join('')
+        : '<div class="text-gray-400">لا توجد رسائل بعد.</div>';
+
+      const users = Store.read(Store.K.USERS, []);
+      document.getElementById('admin-users-list').innerHTML = users.map((u) => `
+        <div class="flex items-center justify-between p-2.5 rounded-xl bg-black/40 border border-white/10">
+          <span class="font-bold text-white">${u.name}</span>
+          <span class="text-gray-400">${u.email}</span>
+        </div>`).join('');
+    }
+
+    function deleteProject(id) {
+      if (!Store.isAdmin()) return;
+      const next = Store.read(Store.K.PROJECTS, []).filter((p) => p.id !== id);
+      Store.write(Store.K.PROJECTS, next);
+      renderProjects();
+      renderAdmin();
+      renderStats();
+      toast('تم حذف المشروع');
+    }
+
+    function renderStats() {
+      const set = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+      set('stat-projects', Store.read(Store.K.PROJECTS, []).length);
+      set('stat-snippets', Store.read(Store.K.SNIPPETS, []).length);
+      set('stat-guestbook', Store.read(Store.K.GUESTBOOK, []).length);
+      set('stat-users', Store.read(Store.K.USERS, []).length);
+    }
+
+    // Full Interactive 8x8 Chess Engine
+    const Chess = (() => {
+      const GLYPHS = {
+        wK: '♔', wQ: '♕', wR: '♖', wB: '♗', wN: '♘', wP: '♙',
+        bK: '♚', bQ: '♛', bR: '♜', bB: '♝', bN: '♞', bP: '♟'
+      };
+      const VAL = { P: 100, N: 320, B: 330, R: 500, Q: 900, K: 20000 };
+
+      let state = null;
+      let historyStack = [];
+      let selected = null;
+      let legalMoves = [];
+      let pendingPromo = null;
+      let gameOver = false;
+
+      function initialBoard() {
+        const back = ['R', 'N', 'B', 'Q', 'K', 'B', 'N', 'R'];
+        const b = Array.from({ length: 8 }, () => Array(8).fill(null));
+        for (let c = 0; c < 8; c++) {
+          b[0][c] = `b${back[c]}`;
+          b[1][c] = 'bP';
+          b[6][c] = 'wP';
+          b[7][c] = `w${back[c]}`;
+        }
+        return b;
+      }
+
+      function cloneState(s) {
+        return {
+          board: s.board.map((r) => [...r]),
+          turn: s.turn,
+          castling: { ...s.castling },
+          enPassant: s.enPassant ? { ...s.enPassant } : null,
+          lastMove: s.lastMove ? { ...s.lastMove } : null,
+          captured: { w: [...s.captured.w], b: [...s.captured.b] },
+          san: [...s.san]
+        };
+      }
+
+      function reset() {
+        state = {
+          board: initialBoard(),
+          turn: 'w',
+          castling: { wK: true, wQ: true, bK: true, bQ: true },
+          enPassant: null,
+          lastMove: null,
+          captured: { w: [], b: [] },
+          san: []
+        };
+        historyStack = [];
+        selected = null;
+        legalMoves = [];
+        pendingPromo = null;
+        gameOver = false;
+        render();
+        renderLeaderboard();
+      }
+
+      const inBounds = (r, c) => r >= 0 && r < 8 && c >= 0 && c < 8;
+
+      function findKing(board, color) {
+        for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) {
+          if (board[r][c] === `${color}K`) return [r, c];
+        }
+        return null;
+      }
+
+      function isSquareAttacked(board, tr, tc, byColor) {
+        const pDir = byColor === 'w' ? 1 : -1;
+        for (const dc of [-1, 1]) {
+          const pr = tr + pDir, pc = tc + dc;
+          if (inBounds(pr, pc) && board[pr][pc] === `${byColor}P`) return true;
+        }
+        for (const [dr, dc] of [[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]]) {
+          const nr = tr + dr, nc = tc + dc;
+          if (inBounds(nr, nc) && board[nr][nc] === `${byColor}N`) return true;
+        }
+        for (const [dr, dc] of [[-1,-1],[-1,1],[1,-1],[1,1]]) {
+          let nr = tr + dr, nc = tc + dc;
+          while (inBounds(nr, nc)) {
+            const p = board[nr][nc];
+            if (p) { if (p[0] === byColor && (p[1] === 'B' || p[1] === 'Q')) return true; break; }
+            nr += dr; nc += dc;
+          }
+        }
+        for (const [dr, dc] of [[-1,0],[1,0],[0,-1],[0,1]]) {
+          let nr = tr + dr, nc = tc + dc;
+          while (inBounds(nr, nc)) {
+            const p = board[nr][nc];
+            if (p) { if (p[0] === byColor && (p[1] === 'R' || p[1] === 'Q')) return true; break; }
+            nr += dr; nc += dc;
+          }
+        }
+        for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) {
+          if (!dr && !dc) continue;
+          const nr = tr + dr, nc = tc + dc;
+          if (inBounds(nr, nc) && board[nr][nc] === `${byColor}K`) return true;
+        }
+        return false;
+      }
+
+      function pseudoMoves(s, r, c) {
+        const piece = s.board[r][c];
+        if (!piece) return [];
+        const color = piece[0], type = piece[1], enemy = color === 'w' ? 'b' : 'w';
+        const moves = [];
+
+        if (type === 'P') {
+          const dir = color === 'w' ? -1 : 1;
+          const startRow = color === 'w' ? 6 : 1;
+          if (inBounds(r + dir, c) && !s.board[r + dir][c]) {
+            moves.push({ r: r + dir, c });
+            if (r === startRow && !s.board[r + dir * 2][c]) moves.push({ r: r + dir * 2, c, doublePush: true });
+          }
+          for (const dc of [-1, 1]) {
+            const nc = c + dc, nr = r + dir;
+            if (!inBounds(nr, nc)) continue;
+            if (s.board[nr][nc] && s.board[nr][nc][0] === enemy) moves.push({ r: nr, c: nc });
+            if (s.enPassant && s.enPassant.r === nr && s.enPassant.c === nc) moves.push({ r: nr, c: nc, enPassant: true });
+          }
+        } else if (type === 'N') {
+          for (const [dr, dc] of [[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]]) {
+            const nr = r + dr, nc = c + dc;
+            if (inBounds(nr, nc) && (!s.board[nr][nc] || s.board[nr][nc][0] === enemy)) moves.push({ r: nr, c: nc });
+          }
+        } else if (type === 'B' || type === 'R' || type === 'Q') {
+          const dirs = [];
+          if (type !== 'R') dirs.push([-1,-1],[-1,1],[1,-1],[1,1]);
+          if (type !== 'B') dirs.push([-1,0],[1,0],[0,-1],[0,1]);
+          for (const [dr, dc] of dirs) {
+            let nr = r + dr, nc = c + dc;
+            while (inBounds(nr, nc)) {
+              if (!s.board[nr][nc]) moves.push({ r: nr, c: nc });
+              else { if (s.board[nr][nc][0] === enemy) moves.push({ r: nr, c: nc }); break; }
+              nr += dr; nc += dc;
+            }
+          }
+        } else if (type === 'K') {
+          for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) {
+            if (!dr && !dc) continue;
+            const nr = r + dr, nc = c + dc;
+            if (inBounds(nr, nc) && (!s.board[nr][nc] || s.board[nr][nc][0] === enemy)) moves.push({ r: nr, c: nc });
+          }
+          const row = color === 'w' ? 7 : 0;
+          if (r === row && c === 4 && !isSquareAttacked(s.board, row, 4, enemy)) {
+            if (s.castling[`${color}K`] && !s.board[row][5] && !s.board[row][6] && s.board[row][7] === `${color}R`
+              && !isSquareAttacked(s.board, row, 5, enemy) && !isSquareAttacked(s.board, row, 6, enemy)) {
+              moves.push({ r: row, c: 6, castle: 'K' });
+            }
+            if (s.castling[`${color}Q`] && !s.board[row][3] && !s.board[row][2] && !s.board[row][1] && s.board[row][0] === `${color}R`
+              && !isSquareAttacked(s.board, row, 3, enemy) && !isSquareAttacked(s.board, row, 2, enemy)) {
+              moves.push({ r: row, c: 2, castle: 'Q' });
+            }
+          }
+        }
+        return moves;
+      }
+
+      function applyMoveRaw(s, fr, fc, move, promoPiece = null) {
+        const next = cloneState(s);
+        const piece = next.board[fr][fc];
+        const color = piece[0];
+        const type = piece[1];
+
+        if (move.enPassant) {
+          const capRow = color === 'w' ? move.r + 1 : move.r - 1;
+          const cap = next.board[capRow][move.c];
+          if (cap) next.captured[color].push(cap);
+          next.board[capRow][move.c] = null;
+        } else if (next.board[move.r][move.c]) {
+          next.captured[color].push(next.board[move.r][move.c]);
+        }
+
+        next.board[move.r][move.c] = promoPiece ? `${color}${promoPiece}` : piece;
+        next.board[fr][fc] = null;
+
+        if (move.castle) {
+          const row = color === 'w' ? 7 : 0;
+          if (move.castle === 'K') { next.board[row][5] = `${color}R`; next.board[row][7] = null; }
+          else { next.board[row][3] = `${color}R`; next.board[row][0] = null; }
+        }
+
+        next.enPassant = move.doublePush ? { r: (fr + move.r) / 2, c: fc } : null;
+        if (type === 'K') { next.castling[`${color}K`] = false; next.castling[`${color}Q`] = false; }
+        if (type === 'R') {
+          if (fr === 7 && fc === 0) next.castling.wQ = false;
+          if (fr === 7 && fc === 7) next.castling.wK = false;
+          if (fr === 0 && fc === 0) next.castling.bQ = false;
+          if (fr === 0 && fc === 7) next.castling.bK = false;
+        }
+        next.lastMove = { fr, fc, tr: move.r, tc: move.c };
+        next.turn = color === 'w' ? 'b' : 'w';
+        const files = 'abcdefgh';
+        next.san.push(`${piece[1] === 'P' ? '' : piece[1]}${files[fc]}${8 - fr}→${files[move.c]}${8 - move.r}${promoPiece ? `=${promoPiece}` : ''}`);
+        return next;
+      }
+
+      function legalMovesFor(s, r, c) {
+        const piece = s.board[r][c];
+        if (!piece) return [];
+        const color = piece[0];
+        return pseudoMoves(s, r, c).filter((m) => {
+          const sim = applyMoveRaw(s, r, c, m);
+          const kPos = findKing(sim.board, color);
+          return kPos ? !isSquareAttacked(sim.board, kPos[0], kPos[1], color === 'w' ? 'b' : 'w') : true;
+        });
+      }
+
+      function allLegalMoves(s, color) {
+        const list = [];
+        for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) {
+          if (s.board[r][c] && s.board[r][c][0] === color) {
+            for (const m of legalMovesFor(s, r, c)) list.push({ fr: r, fc: c, move: m });
+          }
+        }
+        return list;
+      }
+
+      function recordWin(winner) {
+        const s = Store.getSession();
+        const name = s ? s.name : 'زائر';
+        const email = s ? s.email : '';
+        const lb = Store.read(Store.K.LEADERBOARD, []);
+        const prev = lb.find((x) => x.name === name);
+        if (prev) prev.score += winner === 'w' ? 25 : 5;
+        else lb.push({ name, email, score: winner === 'w' ? 25 : 5, result: winner === 'w' ? 'فوز' : 'مشاركة' });
+        lb.sort((a, b) => b.score - a.score);
+        Store.write(Store.K.LEADERBOARD, lb.slice(0, 8));
+        renderLeaderboard();
+      }
+
+      function commitMove(fr, fc, move, promoPiece = null) {
+        historyStack.push(cloneState(state));
+        state = applyMoveRaw(state, fr, fc, move, promoPiece);
+        selected = null;
+        legalMoves = [];
+        pendingPromo = null;
+
+        const kPos = findKing(state.board, state.turn);
+        const inCheck = kPos ? isSquareAttacked(state.board, kPos[0], kPos[1], state.turn === 'w' ? 'b' : 'w') : false;
+        const replies = allLegalMoves(state, state.turn);
+        const statusEl = document.getElementById('chess-status');
+
+        if (replies.length === 0) {
+          gameOver = true;
+          if (inCheck) {
+            const winner = state.turn === 'w' ? 'b' : 'w';
+            statusEl.textContent = winner === 'w' ? '🏆 كش مات! فاز الأبيض' : '🏆 كش مات! فاز الأسود';
+            recordWin(winner);
+          } else {
+            statusEl.textContent = '🤝 تعادل (Stalemate)';
+          }
+        } else {
+          statusEl.textContent = `${state.turn === 'w' ? 'دور الأبيض' : 'دور الأسود'}${inCheck ? ' — كش ملك!' : ''}`;
+        }
+
+        render();
+
+        const mode = document.getElementById('chess-mode')?.value || 'bot';
+        if (!gameOver && mode === 'bot' && state.turn === 'b') {
+          setTimeout(botMove, 260);
+        }
+      }
+
+      function evaluateBoard(board) {
+        let score = 0;
+        for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) {
+          const p = board[r][c];
+          if (!p) continue;
+          const v = VAL[p[1]] || 0;
+          score += p[0] === 'b' ? v : -v;
+        }
+        return score;
+      }
+
+      function botMove() {
+        if (gameOver || state.turn !== 'b') return;
+        const moves = allLegalMoves(state, 'b');
+        if (!moves.length) return;
+        let best = moves[0], bestScore = -Infinity;
+        for (const m of moves) {
+          const next = applyMoveRaw(state, m.fr, m.fc, m.move, m.move.r === 7 && state.board[m.fr][m.fc] === 'bP' ? 'Q' : null);
+          const sc = evaluateBoard(next.board) + Math.random() * 14;
+          if (sc > bestScore) { bestScore = sc; best = m; }
+        }
+        const promo = best.move.r === 7 && state.board[best.fr][best.fc] === 'bP' ? 'Q' : null;
+        commitMove(best.fr, best.fc, best.move, promo);
+      }
+
+      function openPromo(fr, fc, move, color) {
+        pendingPromo = { fr, fc, move, color };
+        const box = document.getElementById('promo-choices');
+        const types = ['Q', 'R', 'B', 'N'];
+        box.innerHTML = types.map((t) => `<button type="button" data-p="${t}" class="py-2 rounded-xl bg-white/10 hover:bg-white/20 cursor-pointer ${color === 'w' ? 'piece-white' : 'piece-black'}">${GLYPHS[color + t]}</button>`).join('');
+        box.querySelectorAll('button').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            document.getElementById('promo-modal').classList.add('hidden');
+            document.getElementById('promo-modal').classList.remove('flex');
+            commitMove(pendingPromo.fr, pendingPromo.fc, pendingPromo.move, btn.dataset.p);
+          });
+        });
+        const modal = document.getElementById('promo-modal');
+        modal.classList.remove('hidden'); modal.classList.add('flex');
+      }
+
+      function onSquareClick(r, c) {
+        if (gameOver || pendingPromo) return;
+        const mode = document.getElementById('chess-mode')?.value || 'bot';
+        if (mode === 'bot' && state.turn === 'b') return;
+
+        if (selected) {
+          const chosen = legalMoves.find((m) => m.r === r && m.c === c);
+          if (chosen) {
+            const piece = state.board[selected.r][selected.c];
+            const isPromo = piece[1] === 'P' && (r === 0 || r === 7);
+            if (isPromo) { openPromo(selected.r, selected.c, chosen, piece[0]); return; }
+            commitMove(selected.r, selected.c, chosen);
+            return;
+          }
+        }
+
+        const piece = state.board[r][c];
+        if (piece && piece[0] === state.turn) {
+          selected = { r, c };
+          legalMoves = legalMovesFor(state, r, c);
+        } else {
+          selected = null;
+          legalMoves = [];
+        }
+        render();
+      }
+
+      function render() {
+        const boardEl = document.getElementById('chess-board');
+        if (!boardEl || !state) return;
+        const kPos = findKing(state.board, state.turn);
+        const inCheck = kPos ? isSquareAttacked(state.board, kPos[0], kPos[1], state.turn === 'w' ? 'b' : 'w') : false;
+
+        let html = '';
+        for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) {
+          const isLight = (r + c) % 2 === 0;
+          const piece = state.board[r][c];
+          const isSel = selected && selected.r === r && selected.c === c;
+          const moveObj = legalMoves.find((m) => m.r === r && m.c === c);
+          const isLast = state.lastMove && ((state.lastMove.fr === r && state.lastMove.fc === c) || (state.lastMove.tr === r && state.lastMove.tc === c));
+          const isKingCheck = inCheck && kPos && kPos[0] === r && kPos[1] === c;
+
+          const cls = [
+            'chess-sq',
+            isLight ? 'light' : 'dark',
+            isSel ? 'selected' : '',
+            isLast ? 'last-move' : '',
+            isKingCheck ? 'in-check' : '',
+            moveObj ? (piece || moveObj.enPassant ? 'legal-capture' : 'legal-dot') : ''
+          ].filter(Boolean).join(' ');
+
+          const glyph = piece ? `<span class="${piece[0] === 'w' ? 'piece-white' : 'piece-black'}">${GLYPHS[piece]}</span>` : '';
+          html += `<button type="button" class="${cls}" onclick="Chess.onSquareClick(${r},${c})">${glyph}</button>`;
+        }
+        boardEl.innerHTML = html;
+
+        document.getElementById('captured-white').textContent = state.captured.b.map((p) => GLYPHS[p]).join(' ') || '—';
+        document.getElementById('captured-black').textContent = state.captured.w.map((p) => GLYPHS[p]).join(' ') || '—';
+        document.getElementById('chess-history').innerHTML = state.san.map((s, i) => `<div>${i + 1}. ${s}</div>`).join('') || '<div class="text-gray-500">لا توجد نقلات بعد</div>';
+      }
+
+      function undo() {
+        if (!historyStack.length) { toast('لا توجد نقلة للتراجع'); return; }
+        gameOver = false;
+        state = historyStack.pop();
+        const mode = document.getElementById('chess-mode')?.value || 'bot';
+        if (mode === 'bot' && state.turn === 'b' && historyStack.length) state = historyStack.pop();
+        selected = null;
+        legalMoves = [];
+        document.getElementById('chess-status').textContent = state.turn === 'w' ? 'دور الأبيض' : 'دور الأسود';
+        render();
+      }
+
+      function renderLeaderboard() {
+        const box = document.getElementById('leaderboard-list');
+        if (!box) return;
+        const lb = Store.read(Store.K.LEADERBOARD, []);
+        box.innerHTML = lb.map((x, i) => `
+          <div class="flex items-center justify-between px-3 py-2 rounded-xl bg-white/5 border border-white/10">
+            <span class="font-bold text-white">#${i + 1} ${x.name}</span>
+            <span class="font-black accent-text">${x.score} pts</span>
+          </div>`).join('');
+      }
+
+      return { reset, undo, onSquareClick, renderLeaderboard };
+    })();
+
+    // Theme, Spark Mode & Web Audio Lo-Fi
+    const Vibe = (() => {
+      const themes = [
+        { id: 'cyber', label: 'Cyber' },
+        { id: 'emerald', label: 'Emerald' },
+        { id: 'sunset', label: 'Sunset' }
+      ];
+      let tIdx = 0;
+      let ctx = null, timer = null, playing = false;
+
+      function applySavedTheme() {
+        const saved = Store.read(Store.K.THEME, 'cyber');
+        const found = themes.findIndex((t) => t.id === saved);
+        if (found >= 0) tIdx = found;
+        document.body.dataset.theme = themes[tIdx].id;
+        document.getElementById('theme-label').textContent = themes[tIdx].label;
+      }
+
+      function spark() {
+        const c = document.getElementById('spark-canvas');
+        const g = c?.getContext('2d');
+        if (!c || !g) return;
+        c.width = window.innerWidth; c.height = window.innerHeight;
+        const palette = ['#00f0ff', '#a855f7', '#10b981', '#f97316', '#facc15'];
+        const particles = Array.from({ length: 55 }, () => ({
+          x: c.width * (0.2 + Math.random() * 0.6),
+          y: c.height * (0.2 + Math.random() * 0.4),
+          vx: (Math.random() - 0.5) * 10,
+          vy: (Math.random() - 0.75) * 9,
+          life: 45,
+          color: palette[Math.floor(Math.random() * palette.length)]
+        }));
+        const step = () => {
+          g.clearRect(0, 0, c.width, c.height);
+          let alive = false;
+          for (const p of particles) {
+            if (p.life > 0) {
+              alive = true;
+              p.x += p.vx; p.y += p.vy; p.vy += 0.25; p.life--;
+              g.fillStyle = p.color;
+              g.fillRect(p.x, p.y, 7, 7);
+            }
+          }
+          if (alive) requestAnimationFrame(step);
+          else g.clearRect(0, 0, c.width, c.height);
+        };
+        step();
+      }
+
+      async function toggleLofi() {
+        const btn = document.getElementById('lofi-btn');
+        const st = document.getElementById('lofi-status');
+        if (!playing) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (!AC) { toast('المتصفح لا يدعم الصوت'); return; }
+          if (!ctx) ctx = new AC();
+          if (ctx.state === 'suspended') await ctx.resume();
+          const notes = [196, 246.94, 293.66, 329.63];
+          let i = 0;
+          const play = () => {
+            if (!playing || !ctx) return;
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.value = notes[i % notes.length];
+            gain.gain.setValueAtTime(0.001, ctx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.03, ctx.currentTime + 0.15);
+            gain.gain.exponentialRampToValueAtTime(0.0007, ctx.currentTime + 1.5);
+            osc.connect(gain); gain.connect(ctx.destination);
+            osc.start(); osc.stop(ctx.currentTime + 1.6);
+            i++;
+          };
+          playing = true;
+          play();
+          timer = setInterval(play, 1800);
+          btn.textContent = '❚❚';
+          st.textContent = 'يعمل';
+        } else {
+          playing = false;
+          clearInterval(timer);
+          btn.textContent = '▶';
+          st.textContent = 'متوقف';
+        }
+      }
+
+      function bind() {
+        applySavedTheme();
+        document.getElementById('theme-btn')?.addEventListener('click', () => {
+          tIdx = (tIdx + 1) % themes.length;
+          const t = themes[tIdx];
+          document.body.dataset.theme = t.id;
+          Store.write(Store.K.THEME, t.id);
+          document.getElementById('theme-label').textContent = t.label;
+          toast(`ثيم ${t.label}`);
+        });
+        document.getElementById('spark-btn')?.addEventListener('click', spark);
+        document.getElementById('lofi-btn')?.addEventListener('click', toggleLofi);
+      }
+      return { bind };
+    })();
+
+    // Boot
+    window.addEventListener('DOMContentLoaded', () => {
+      Store.seed();
+      document.querySelectorAll('[data-route]').forEach((el) => {
+        el.addEventListener('click', () => Router.go(el.dataset.route));
+      });
+      document.querySelectorAll('.copy-btn').forEach((btn) => {
+        btn.addEventListener('click', () => copyText(btn.dataset.copy || ''));
+      });
+      document.getElementById('pm-close')?.addEventListener('click', () => {
+        const m = document.getElementById('project-modal');
+        m.classList.add('hidden'); m.classList.remove('flex');
+      });
+      document.getElementById('guestbook-send')?.addEventListener('click', () => {
+        const s = Store.getSession();
+        if (!s) { toast('سجّل الدخول أولاً'); return; }
+        const inp = document.getElementById('guestbook-input');
+        const txt = (inp.value || '').trim();
+        if (!txt) return;
+        const list = Store.read(Store.K.GUESTBOOK, []);
+        list.unshift({ id: `g_${Date.now()}`, author: s.name, text: txt, time: 'الآن' });
+        Store.write(Store.K.GUESTBOOK, list);
+        inp.value = '';
+        renderGuestbook();
+        renderStats();
+        toast('تم نشر رسالتك');
+      });
+      document.getElementById('contact-form')?.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const name = (document.getElementById('contact-name').value || '').trim();
+        const email = (document.getElementById('contact-email').value || '').trim();
+        const msg = (document.getElementById('contact-msg').value || '').trim();
+        if (!name || !email || !msg) return;
+        const list = Store.read(Store.K.MESSAGES, []);
+        list.unshift({ name, email, msg, time: new Date().toLocaleTimeString('ar-EG') });
+        Store.write(Store.K.MESSAGES, list);
+        e.target.reset();
+        renderAdmin();
+        toast('تم إرسال رسالتك بنجاح');
+      });
+      document.getElementById('admin-add-project')?.addEventListener('submit', (e) => {
+        if (!Store.isAdmin()) return;
+        e.preventDefault();
+        const title = (document.getElementById('adm-title').value || '').trim();
+        const tag = (document.getElementById('adm-tag').value || '').trim();
+        const desc = (document.getElementById('adm-desc').value || '').trim();
+        if (!title || !tag || !desc) return;
+        const list = Store.read(Store.K.PROJECTS, []);
+        list.unshift({ id: `p_${Date.now()}`, title, tag, desc, likes: 0, badge: 'spa' });
+        Store.write(Store.K.PROJECTS, list);
+        e.target.reset();
+        renderProjects();
+        renderAdmin();
+        renderStats();
+        toast('تمت إضافة المشروع');
+      });
+
+      document.getElementById('chess-new')?.addEventListener('click', Chess.reset);
+      document.getElementById('chess-undo')?.addEventListener('click', Chess.undo);
+
+      Auth.bind();
+      Vibe.bind();
+      renderProjects();
+      renderSnippets();
+      renderGuestbook();
+      Chess.reset();
+      Auth.sync();
+      Router.go('home');
+    });
+  </script>
+</body>
+</html>
